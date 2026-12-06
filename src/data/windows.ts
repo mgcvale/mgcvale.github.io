@@ -1,8 +1,9 @@
 import { AboutWindow, ProjectsWindow } from "$lib/components/windows";
-import { GlobeIcon, Info, Lightbulb, NotebookPen } from "lucide-svelte";
+import { GlobeIcon, Info, Lightbulb, NotebookPen, Wrench } from "lucide-svelte";
 import { WindowEntry } from "../service/windowManager.svelte";
 import BrowserWindow from "$lib/components/windows/BrowserWindow.svelte";
 import BlogsWindow from "$lib/components/windows/ArticlesWindow.svelte";
+import ToolsWindow from "$lib/components/windows/ToolsWindow.svelte";
 
 export const windowNames = {
     0:  {
@@ -43,6 +44,16 @@ export const windowNames = {
         portuguese: {
             name: "Artigos",
             smallName: "Artigos"
+        }
+    },
+    4: {
+        english: {
+            name: "Tools",
+            smallName: "Tools"
+        },
+        portuguese: {
+            name: "Ferramentas",
+            smallName: "Ferramentas"
         }
     }
 }
@@ -85,4 +96,13 @@ export const englishWindows: WindowEntry[] = [
         true,
         NotebookPen
     ), */
+    new WindowEntry(
+        4,
+        "Tools",
+        "Tools",
+        ToolsWindow,
+        false,
+        true,
+        Wrench
+    ),
 ];
