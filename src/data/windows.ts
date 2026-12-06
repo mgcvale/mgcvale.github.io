@@ -75,7 +75,8 @@ export const englishWindows: WindowEntry[] = [
         true,
         GlobeIcon
     ),
-    new WindowEntry(
+    // Temporarily hidden. Restore this entry to add Articles back to the list.
+    /* new WindowEntry(
         3,
         "Articles",
         "Articles",
@@ -83,5 +84,5 @@ export const englishWindows: WindowEntry[] = [
         false,
         true,
         NotebookPen
-    ),
+    ), */
 ];
