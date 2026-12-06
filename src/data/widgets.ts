@@ -12,7 +12,7 @@ export const performanceWidget = new WidgetEntry(
     "performance",
     widgetNames.performance.english,
     PerformanceWidget,
-    true,
+    false,
     {
         x: 24,
         y: 24,
