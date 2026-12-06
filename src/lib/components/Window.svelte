@@ -11,6 +11,7 @@
     // fullscreen stuff
     let fullscreen: boolean = $state(false);
     let fullscreenModeChanged: boolean = true;
+    let isTouchscreen = $derived($applicationState.isTouchscreen);
 
     // two main drag elements
     let section: HTMLElement;
@@ -66,7 +67,7 @@
 
     function toDefaultSize() {
         if (fullscreenModeChanged) {
-            if ($applicationState.isTouchscreen) fullscreen = true;
+            if (isTouchscreen) fullscreen = true;
             resizeTop.target = 0;
             resizeRight.target = 0;
             resizeLeft.target = 0;
@@ -92,6 +93,7 @@
     onMount(() => {
         fullscreenModeChanged = true;
         toDefaultSize();
+        fullscreenModeChanged = false;
 
         section.onmousedown = (e: MouseEvent) => {
             onclick();
