@@ -6,6 +6,7 @@ export class WindowEntry {
     component: Component;
     open = $state(false);
     minimized = $state(true);
+    fullscreen = $state(false);
     icon: any;
     zIndex = $state(0);
     name: string = $state("");
@@ -67,6 +68,7 @@ class WindowManager {
         window.minimized = true;
         setTimeout(() => {
             window.open = false;baselineEstimator
+            window.fullscreen = false;
 
             this.windowList.forEach((w: WindowEntry) => {
                 if (w.zIndex > window.zIndex) {

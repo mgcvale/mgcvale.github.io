@@ -25,6 +25,9 @@
     let desktop: HTMLElement | undefined = $state();
     let isMobile = $state(false);
     let oldAppLang = $applicationState.language;
+    let hasFullscreenWindow = $derived(windowManager.getWindowlist().some(
+        window => window.open && !window.minimized && window.fullscreen
+    ));
 
     onMount(() => {
         windowController.initialize(window);
@@ -138,11 +141,12 @@
 </script>
 <svelte:window oncontextmenu={onContextMenu} />
 
-<Header bind:ref={header}></Header>
+<Header bind:ref={header} hidden={hasFullscreenWindow}></Header>
 <main bind:this={desktop}>
     {#each windowManager.getWindowlist() as window}
         {#if window.open}
             <Window name={window.name} bind:minimized={window.minimized}
+                bind:fullscreen={window.fullscreen}
                 bind:zIndex={window.zIndex}
                 onclick={() => windowManager.windowClicked(window)}
                 close={() => windowManager.closeWindow(window)}
@@ -178,4 +182,4 @@
 </main>
 <ContextMenu entries={contextMenuEntries} bind:open={contextMenuOpen} x={contextMenuX} y={contextMenuY} />
 
-<Footer bind:ref={footer}></Footer>
+<Footer bind:ref={footer} hidden={hasFullscreenWindow}></Footer>

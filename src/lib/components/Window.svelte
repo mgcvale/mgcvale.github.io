@@ -6,12 +6,23 @@
     import {Spring} from "svelte/motion";
     import {applicationState} from "../../stores/applicationStore";
     
-    let { name, children, minimized = $bindable(true), close, onclick, zIndex = $bindable(0) } = $props();
+    let { name, children, minimized = $bindable(true), fullscreen = $bindable(false), close, onclick, zIndex = $bindable(0) } = $props();
 
-    // fullscreen stuff
-    let fullscreen: boolean = $state(false);
-    let fullscreenModeChanged: boolean = true;
     let isTouchscreen = $derived($applicationState.isTouchscreen);
+    let fullscreenTransition = $state(false);
+    let previousFullscreen: boolean | undefined;
+
+    $effect(() => {
+        const currentFullscreen = fullscreen;
+        if (previousFullscreen === undefined) {
+            previousFullscreen = currentFullscreen;
+            return;
+        }
+        previousFullscreen = currentFullscreen;
+        fullscreenTransition = true;
+        const timeout = setTimeout(() => fullscreenTransition = false, 300);
+        return () => clearTimeout(timeout);
+    });
 
     // two main drag elements
     let section: HTMLElement;
@@ -50,36 +61,18 @@
     let altNortheastHandle: HTMLElement, altNorthwestHandle: HTMLElement, altSoutheastHandle: HTMLElement, altSouthwestHandle: HTMLElement;
 
     $effect(() => {
-        if (fullscreen) {
-            resizeTop.target = 0;
-            resizeRight.target = 0;
-            resizeLeft.target = 0;
-            resizeBottom.target = 0;
-            springY.target = $appMetadata.fullscreenCoords.y;
-            springX.target = $appMetadata.fullscreenCoords.x;
-            width = $appMetadata.fullscreenSize.x - parseInt(window.getComputedStyle(section).marginLeft) * 2;
-            height = $appMetadata.fullscreenSize.y - parseInt(window.getComputedStyle(section).marginBottom);
-        } else {
-            toDefaultSize();
-            fullscreenModeChanged = false;
-        }
+        if (isTouchscreen) fullscreen = true;
     });
 
     function toDefaultSize() {
-        if (fullscreenModeChanged) {
-            if (isTouchscreen) fullscreen = true;
-            resizeTop.target = 0;
-            resizeRight.target = 0;
-            resizeLeft.target = 0;
-            resizeBottom.target = 0;
-            springY.target = $appMetadata.fullscreenSize.y * 0.2;
-            springX.target = $appMetadata.fullscreenSize.x * 0.25;
-            width = $appMetadata.fullscreenSize.x * 0.5;
-            height = $appMetadata.fullscreenSize.y * 0.6;
-        }
+        springY.target = $appMetadata.fullscreenSize.y * 0.2;
+        springX.target = $appMetadata.fullscreenSize.x * 0.25;
+        width = $appMetadata.fullscreenSize.x * 0.5;
+        height = $appMetadata.fullscreenSize.y * 0.6;
     }
 
     const dragElementMousedown = (e: MouseEvent | TouchEvent) => {
+        if (fullscreen) return;
         if (e instanceof MouseEvent) {
             initialHeaderX = e.clientX - springX.current;
             initialHeaderY = e.clientY - springY.current;
@@ -91,12 +84,11 @@
     }
 
     onMount(() => {
-        fullscreenModeChanged = true;
         toDefaultSize();
-        fullscreenModeChanged = false;
 
         section.onmousedown = (e: MouseEvent) => {
             onclick();
+            if (fullscreen) return;
 
             if (windowController.altDown) {
                 e.preventDefault();
@@ -120,6 +112,7 @@
         dragElement.ontouchstart = dragElementMousedown;
 
         const unsubscribe2 = windowController.mouseCoords.subscribe((newcoords: Pair) => {
+            if (fullscreen) return;
             if (dragElement.matches(":active") || dragElementTouchDown) {
                 springY.target = newcoords.y - initialHeaderY;
                 springX.target = newcoords.x - initialHeaderX;
@@ -266,16 +259,22 @@
     });
 
 </script>
-<section style:--z-index={zIndex} class:minimized={minimized}
+<section style:--z-index={zIndex} class:minimized={minimized} class:fullscreen={fullscreen} class:fullscreen-transition={fullscreenTransition}
          style:--top={`${springY.current - resizeTop.current}px`} style:--left={`${springX.current + resizeLeft.current}px`}
          style:--width={`${width + resizeRight.current - resizeLeft.current}px`} style:--height={`${height + resizeTop.current - resizeBottom.current}px`}
          bind:this={section} class={`window-section fixed flex flex-col align-top justify-start border-3 border-white dark:border-neutral-900 rounded-lg mx-4 my-2 mt-0 overflow-hidden drop-shadow-xl`}>
     <header class="flex justify-end items-center flex-grow-0 bg-white dark:bg-neutral-900 px-1 text-center pb-1">
-        <div bind:this={dragElement} class="drag-area flex-grow cursor-move">
+        <div bind:this={dragElement} class:cursor-move={!fullscreen} class="drag-area flex-grow">
             <h3 class="bricolage text-sm text-left select-none">{name}</h3>
         </div>
         <div class="flex flex-grow-0 gap-0.5 [&>*]:cursor-pointer pr-1">
-            <ChevronUp onclick={() => { fullscreen = !fullscreen; fullscreenModeChanged = true }} class="hover:scale-125 transition-all active:scale-100"  size={16} />
+            <button type="button" onclick={() => fullscreen = !fullscreen}
+                aria-label={$applicationState.language === "english"
+                    ? (fullscreen ? "Restore window" : "Fullscreen")
+                    : (fullscreen ? "Restaurar janela" : "Tela cheia")}
+                aria-pressed={fullscreen} class="hover:scale-125 transition-all active:scale-100">
+                <ChevronUp size={16} />
+            </button>
             <ChevronDown onclick={() => minimized=true} class="hover:scale-125 transition-all active:scale-100"  size={16} />
             <X  onclick={() => close()} class="hover:scale-125 transition-all active:scale-100" size={16}/>
         </div>
@@ -285,20 +284,20 @@
     </div>
 
     <!-- resizing handles -->
-    <div bind:this={altNorthwestHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nwse-resize' : sectionMouseDown ? 'grab' : 'default'} class="alt-handle absolute top-0 left-0 w-1/2 h-1/2 cursor-nwse-resize"></div>
-    <div bind:this={altNortheastHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nesw-resize' : sectionMouseDown ? 'grab' : 'default'} class="alt-handle absolute top-0 right-0 w-1/2 h-1/2 cursor-nesw-resize"></div>
-    <div bind:this={altSouthwestHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nesw-resize' : sectionMouseDown ? 'grab' : 'default'} class="alt-handle absolute bottom-0 left-0 w-1/2 h-1/2 cursor-nesw-resize"></div>
-    <div bind:this={altSoutheastHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nwse-resize' : sectionMouseDown ? 'grab' : 'default'} class="alt-handle absolute bottom-0 right-0 w-1/2 h-1/2 cursor-nwse-resize"></div>
+    <div bind:this={altNorthwestHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nwse-resize' : sectionMouseDown ? 'grab' : 'default'} class="resize-handle alt-handle absolute top-0 left-0 w-1/2 h-1/2 cursor-nwse-resize"></div>
+    <div bind:this={altNortheastHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nesw-resize' : sectionMouseDown ? 'grab' : 'default'} class="resize-handle alt-handle absolute top-0 right-0 w-1/2 h-1/2 cursor-nesw-resize"></div>
+    <div bind:this={altSouthwestHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nesw-resize' : sectionMouseDown ? 'grab' : 'default'} class="resize-handle alt-handle absolute bottom-0 left-0 w-1/2 h-1/2 cursor-nesw-resize"></div>
+    <div bind:this={altSoutheastHandle} style:--display={windowController.altDown ? 'block' : 'none'} style:--cursor={windowController.altDown && sectionRightMouseDown ? 'nwse-resize' : sectionMouseDown ? 'grab' : 'default'} class="resize-handle alt-handle absolute bottom-0 right-0 w-1/2 h-1/2 cursor-nwse-resize"></div>
 
-    <div bind:this={northHandle} class="absolute top-0 left-0 right-0 h-1 cursor-ns-resize"></div>
-    <div bind:this={southHandle} class="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize"></div>
-    <div bind:this={eastHandle} class="absolute -right-1.5 top-0 bottom-0 w-3 cursor-ew-resize"></div>
-    <div bind:this={westHandle} class="absolute -left-1.5 top-0 bottom-0 w-3 cursor-ew-resize"></div>
+    <div bind:this={northHandle} class="resize-handle absolute top-0 left-0 right-0 h-1 cursor-ns-resize"></div>
+    <div bind:this={southHandle} class="resize-handle absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize"></div>
+    <div bind:this={eastHandle} class="resize-handle absolute -right-1.5 top-0 bottom-0 w-3 cursor-ew-resize"></div>
+    <div bind:this={westHandle} class="resize-handle absolute -left-1.5 top-0 bottom-0 w-3 cursor-ew-resize"></div>
 
-    <div bind:this={northwestHandle} class="absolute -top-1 -left-1 w-4 h-4 cursor-nwse-resize"></div>
-    <div bind:this={northeastHandle} class="absolute -top-2 -right-2 w-4 h-4 cursor-nesw-resize"></div>
-    <div bind:this={southwestHandle} class="absolute -bottom-1 -left-1 w-4 h-4 cursor-nesw-resize"></div>
-    <div bind:this={southeastHandle} class="absolute -bottom-1 -right-1 w-4 h-4 cursor-nwse-resize"></div>
+    <div bind:this={northwestHandle} class="resize-handle absolute -top-1 -left-1 w-4 h-4 cursor-nwse-resize"></div>
+    <div bind:this={northeastHandle} class="resize-handle absolute -top-2 -right-2 w-4 h-4 cursor-nesw-resize"></div>
+    <div bind:this={southwestHandle} class="resize-handle absolute -bottom-1 -left-1 w-4 h-4 cursor-nesw-resize"></div>
+    <div bind:this={southeastHandle} class="resize-handle absolute -bottom-1 -right-1 w-4 h-4 cursor-nwse-resize"></div>
 </section>
 
 <style lang="scss">
@@ -307,6 +306,32 @@
         left: var(--left);
         height: var(--height);
         width: var(--width);
+    }
+
+    .window-section.fullscreen {
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+        z-index: calc(1000 + var(--z-index));
+    }
+
+    .fullscreen > .resize-handle {
+        display: none;
+    }
+
+    .window-section.fullscreen-transition {
+        transition: top 300ms ease, left 300ms ease, width 300ms ease,
+            height 300ms ease, margin 300ms ease, border-radius 300ms ease,
+            opacity 700ms, transform 700ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .window-section.fullscreen-transition {
+            transition: none;
+        }
     }
 
     .alt-handle {

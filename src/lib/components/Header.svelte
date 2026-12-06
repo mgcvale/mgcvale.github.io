@@ -2,7 +2,7 @@
     import { Github, Linkedin } from 'lucide-svelte/icons';
 
     let time: string = $state("");
-    let { ref = $bindable() } = $props();
+    let { ref = $bindable(), hidden = false } = $props();
 
     setInterval(() => {
         const currentDate = new Date();
@@ -18,7 +18,7 @@
 
 </script>
 
-<header bind:this={ref} id="header" style="z-index: 999" class="flex sticky justify-between w-auto m-2 mx-4 dark:text-neutral-200 backdrop-blur-sm bg-neutral-300/10 border-2 border-black/5 dark:border-white/5 dark:bg-neutral-600/20 bg-opacity-30 dark:bg-opacity-30 p-1 px-2 rounded-lg">
+<header bind:this={ref} id="header" class:invisible={hidden} class:opacity-0={hidden} inert={hidden} style="z-index: 999" class="transition-[opacity,visibility] duration-200 motion-reduce:transition-none flex sticky justify-between w-auto m-2 mx-4 dark:text-neutral-200 backdrop-blur-sm bg-neutral-300/10 border-2 border-black/5 dark:border-white/5 dark:bg-neutral-600/20 bg-opacity-30 dark:bg-opacity-30 p-1 px-2 rounded-lg">
     <span class="bricolage">mgcv</span>
     <span class="bricolage">{time}</span>
     <div class="flex gap-2 items-center">

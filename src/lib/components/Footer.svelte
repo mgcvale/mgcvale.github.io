@@ -5,7 +5,7 @@
     import MobileLauncher from "$lib/components/MobileLauncher.svelte";
     import { applicationState } from "$lib/../stores/applicationStore";
 
-    let { ref = $bindable() } = $props();
+    let { ref = $bindable(), hidden = false } = $props();
 
     let items: DockItem[] = $state([
         {
@@ -57,12 +57,12 @@
     }
 </script>
 
-<footer bind:this={ref} id="footer" class="fixed w-full flex justify-center align-middle bottom-0 my-4 pointer-events-none" style="z-index: 999">
+<footer bind:this={ref} id="footer" class:invisible={hidden} class:opacity-0={hidden} inert={hidden} class="transition-[opacity,visibility] duration-200 motion-reduce:transition-none fixed w-full flex justify-center align-middle bottom-0 my-4 pointer-events-none" style="z-index: 999">
     {#if !$applicationState.isTouchscreen}
         <FloatingDockDesktop bind:items={items} className={"drop-shadow-md dock-desktop pointer-events-auto"}/>
     {/if}
 </footer>
-{#if $applicationState.isTouchscreen}
+{#if $applicationState.isTouchscreen && !hidden}
     <MobileLauncher bind:items={items} />
 {/if}
 
