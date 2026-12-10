@@ -51,8 +51,10 @@
     function changeTheme() {
         if (document.querySelector("html")?.classList.contains("dark")) {
             document.querySelector("html")?.classList.remove("dark");
+            localStorage.setItem("theme", "light");
         } else {
             document.querySelector("html")?.classList.add("dark");
+            localStorage.setItem("theme", "dark");
         }
     }
 </script>

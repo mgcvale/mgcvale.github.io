@@ -86,7 +86,6 @@ export const englishWindows: WindowEntry[] = [
         true,
         GlobeIcon
     ),
-    // Temporarily hidden. Restore this entry to add Articles back to the list.
     /* new WindowEntry(
         3,
         "Articles",
