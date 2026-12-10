@@ -4,12 +4,17 @@
     import DOMPurify from "dompurify";
     import { browser } from "$app/environment";
     import { applicationState } from "../../../stores/applicationStore";
+    import { onMount } from "svelte";
 
     let rendering = $state(false);
-    let mdContent = $state("");
-    let fileName = $state("untitled.md");
+    let mdContent = $state(localStorage.getItem("mdContent") || "");
+    let fileName = $state(localStorage.getItem("mdFilename") || "untitled.md");
     let dragDepth = $state(0);
     let error = $state("");
+
+    onMount(() => {
+        
+    });
 
     const translations = {
         english: {
@@ -18,6 +23,7 @@
             empty: "Your preview will appear here.", drop: "Drop your Markdown file",
             replace: "Replace the current document with", invalid: "Drop a single .md or .markdown file.",
             failed: "The file could not be read. Try dropping it again.",
+            saveError: "Could not save your draft. Export it to keep a copy."
         },
         portuguese: {
             edit: "Editar", preview: "Visualizar", filename: "Nome do arquivo", export: "Exportar Markdown",
@@ -25,6 +31,8 @@
             empty: "A prévia do documento aparecerá aqui.", drop: "Solte seu arquivo Markdown",
             replace: "Substituir o documento atual por", invalid: "Solte apenas um arquivo .md ou .markdown.",
             failed: "Não foi possível ler o arquivo. Tente soltá-lo novamente.",
+            saveError: "Não foi possível salvar seu arquivo. Exporte-o para ter uma cópia."
+
         },
     };
     let labels = $derived(translations[$applicationState.language === "english" ? "english" : "portuguese"]);
@@ -75,7 +83,30 @@
             error = labels.failed;
         }
     }
+
+    function saveState() {
+        try {
+            localStorage.setItem("mdContent", mdContent);
+            localStorage.setItem("mdFilename", fileName);
+        } catch (cause) {
+            console.error("Could not save markdown draft", cause);
+            error = labels.saveError;
+        }
+    }
+
+    onMount(() => {
+        const interval = setInterval(saveState, 300);
+
+        return () => clearInterval(interval);
+    });
+
 </script>
+
+<svelte:document
+    onvisibilitychange={() => {
+        if (document.visibilityState === "hidden") saveState();
+    }}
+/>
 
 <!-- File drops are also supported over the editor and toolbar. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
